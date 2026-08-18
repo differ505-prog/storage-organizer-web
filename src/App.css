@@ -370,16 +370,6 @@
   background: var(--surface);
 }
 
-.staging-panel {
-  border-style: dashed;
-}
-
-.staging-card {
-  background:
-    linear-gradient(0deg, rgba(54, 98, 255, 0.03), rgba(54, 98, 255, 0.03)),
-    var(--surface);
-}
-
 .result-header {
   display: flex;
   justify-content: space-between;
@@ -499,6 +489,170 @@
   background: var(--surface);
   color: var(--text);
   border-color: var(--border);
+}
+
+/* ─── Quick-add floating modal ─── */
+.quick-add-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(31, 28, 24, 0.32);
+  backdrop-filter: blur(3px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 200;
+  padding: 20px;
+}
+
+.quick-add-modal {
+  background: var(--surface);
+  border-radius: 24px;
+  padding: 28px;
+  width: 100%;
+  max-width: 460px;
+  box-shadow: 0 20px 60px rgba(31, 28, 24, 0.14);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.quick-add-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.quick-add-header h2 {
+  margin: 0;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.quick-add-close {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: none;
+  background: var(--tag-bg);
+  color: var(--muted);
+  font-size: 1.2rem;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.quick-add-hint {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.quick-add-body {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.quick-add-name-label,
+.quick-add-note-label {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.quick-add-name-label span,
+.quick-add-note-label span {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+.quick-add-name-label input,
+.quick-add-note-label textarea {
+  padding: 14px 16px;
+  border-radius: 14px;
+  border: 1.5px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  font: inherit;
+  font-size: 1rem;
+  resize: none;
+}
+
+.quick-add-name-label input:focus,
+.quick-add-note-label textarea:focus {
+  outline: none;
+  border-color: var(--accent-strong);
+  box-shadow: 0 0 0 3px rgba(65, 95, 85, 0.12);
+}
+
+.quick-add-actions {
+  display: flex;
+  flex-direction: column;
+}
+
+.quick-add-actions .button-fill {
+  width: 100%;
+  box-sizing: border-box;
+  text-align: center;
+}
+
+.quick-add-actions .button-fill:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* ─── Floating action button ─── */
+.fab {
+  position: fixed;
+  bottom: 28px;
+  right: 28px;
+  width: 60px;
+  height: 60px;
+  border-radius: 50%;
+  background: var(--accent-strong);
+  color: #fff;
+  border: none;
+  font-size: 2rem;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow:
+    0 6px 20px rgba(65, 95, 85, 0.35),
+    0 2px 6px rgba(0, 0, 0, 0.1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition:
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
+  z-index: 100;
+}
+
+.fab:hover {
+  transform: scale(1.08) translateY(-2px);
+  box-shadow:
+    0 10px 28px rgba(65, 95, 85, 0.4),
+    0 4px 10px rgba(0, 0, 0, 0.12);
+}
+
+.fab:active {
+  transform: scale(0.96);
+}
+
+/* ─── Staging zone highlight ─── */
+.staging-panel {
+  border-color: rgba(65, 95, 85, 0.35) !important;
+  border-style: dashed !important;
+  background:
+    linear-gradient(180deg, rgba(65, 95, 85, 0.04) 0%, rgba(65, 95, 85, 0.02) 100%),
+    var(--panel-bg) !important;
+}
+
+.staging-card {
+  background: var(--surface) !important;
+  border-color: rgba(65, 95, 85, 0.2) !important;
 }
 
 mark {

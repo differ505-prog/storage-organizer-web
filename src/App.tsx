@@ -220,6 +220,9 @@ function App() {
   const [hasLoadedCloudData, setHasLoadedCloudData] = useState(false)
   const [quickMoveItemId, setQuickMoveItemId] = useState<string | null>(null)
   const [quickMoveDraft, setQuickMoveDraft] = useState<PlacementDraft>(emptyPlacementDraft())
+  const [quickAddOpen, setQuickAddOpen] = useState(false)
+  const [quickAddName, setQuickAddName] = useState('')
+  const [quickAddNote, setQuickAddNote] = useState('')
 
   const inventory = useMemo(() => items.map(toEnrichedItem), [items])
   const activeItems = useMemo(() => inventory.filter((item) => item.status === 'active'), [inventory])
@@ -712,6 +715,40 @@ function App() {
     setStatusMessage('')
   }
 
+  const submitQuickAdd = async () => {
+    const name = quickAddName.trim()
+    if (!name) return
+
+    if (isSupabaseConfigured && !authToken) {
+      setAuthToken('granted')
+      window.localStorage.setItem(tokenStorageKey, 'granted')
+    }
+
+    if (!authToken && !isSupabaseConfigured) {
+      setQuickAddOpen(false)
+      setQuickAddName('')
+      setQuickAddNote('')
+      setAuthError('請先登入後才能新增物品。')
+      return
+    }
+
+    await persistItem(
+      {
+        name,
+        stagingNote: quickAddNote.trim(),
+        status: 'staging',
+      },
+      {
+        successMessage: `「${name}」已加入暫存區。`,
+        onSuccess: () => {
+          setQuickAddOpen(false)
+          setQuickAddName('')
+          setQuickAddNote('')
+        },
+      },
+    )
+  }
+
   const startEdit = (item: EnrichedItem) => {
     setEditorMode('edit')
     setDraft(toDraft(item))
@@ -1085,10 +1122,42 @@ function App() {
         <aside className="sidebar">
           <div className="panel">
             <div className="panel-heading">
-              <h2>共同編輯</h2>
+              <h2>新增待分類</h2>
+              <span>{stagingItems.length} 件待歸類</span>
+            </div>
+            <div className="auth-card">
+              <p>把新東西的名字寫下來，直接丟進暫存區，等累積一批再交給 LLM。</p>
+              <button type="button" className="primary-link button-fill" onClick={() => setQuickAddOpen(true)}>
+                ＋ 加入待分類
+              </button>
+            </div>
+          </div>
+
+          <div className="panel">
+            <div className="panel-heading">
+              <h2>LLM 覆核</h2>
+              <span>{promptSummary ? `${promptSummary.stagingCount} 件暫存` : '一鍵複製'}</span>
+            </div>
+            <div className="auth-card">
+              <p>匯出目前結構與暫存區，貼給高階 LLM 做評分與位置建議。</p>
+              <div className="stack-buttons">
+                <button type="button" onClick={() => void copyReviewPrompt()}>
+                  複製完整覆核提示詞
+                </button>
+              </div>
+              {promptSummary ? (
+                <p className="subtle-text">
+                  正式收納 {promptSummary.activeCount} 件，暫存 {promptSummary.stagingCount} 件，區域 {promptSummary.areas} 個，位置 {promptSummary.locations} 個。
+                </p>
+              ) : null}
+            </div>
+          </div>
+
+          <div className="panel">
+            <div className="panel-heading">
+              <h2>{isReadOnly ? '唯讀模式' : isLoggedIn ? '編輯模式' : '進入編輯'}</h2>
               <span>{isReadOnly ? '唯讀' : isLoggedIn ? '已登入' : '鎖定中'}</span>
             </div>
-
             {isReadOnly ? (
               <div className="auth-card">
                 <p>{syncStatusText}</p>
@@ -1101,14 +1170,8 @@ function App() {
                   <button type="button" onClick={() => startCreate('active')}>
                     新增正式物品
                   </button>
-                  <button type="button" onClick={() => startCreate('staging')}>
-                    新增暫存物品
-                  </button>
                   <button type="button" onClick={() => void loadItems(false)}>
                     立即同步
-                  </button>
-                  <button type="button" onClick={() => void copyReviewPrompt()}>
-                    複製 LLM 覆核提示詞
                   </button>
                   <button type="button" className="danger-soft" onClick={handleLogout}>
                     登出編輯模式
@@ -1133,26 +1196,6 @@ function App() {
                 {authError ? <p className="error-text">{authError}</p> : null}
               </form>
             )}
-          </div>
-
-          <div className="panel">
-            <div className="panel-heading">
-              <h2>LLM 覆核</h2>
-              <span>{promptSummary ? `${promptSummary.stagingCount} 件暫存` : '一鍵複製'}</span>
-            </div>
-            <div className="auth-card">
-              <p>匯出目前結構與暫存區，貼給高階 LLM 做評分與位置建議。</p>
-              <div className="stack-buttons">
-                <button type="button" onClick={() => void copyReviewPrompt()}>
-                  複製完整覆核提示詞
-                </button>
-              </div>
-              {promptSummary ? (
-                <p className="subtle-text">
-                  提示詞摘要：正式收納 {promptSummary.activeCount} 件，暫存 {promptSummary.stagingCount} 件，區域 {promptSummary.areas} 個，位置 {promptSummary.locations} 個。
-                </p>
-              ) : null}
-            </div>
           </div>
 
           {hasEditor && !isReadOnly ? (
@@ -1631,6 +1674,60 @@ function App() {
           </section>
         </section>
       </section>
+
+      {quickAddOpen && (
+        <div className="quick-add-overlay" onClick={() => setQuickAddOpen(false)}>
+          <div className="quick-add-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="quick-add-header">
+              <h2>新增待分類物品</h2>
+              <button type="button" className="quick-add-close" onClick={() => setQuickAddOpen(false)} aria-label="關閉">
+                ×
+              </button>
+            </div>
+            <p className="quick-add-hint">填完名字就會直接進暫存區，其他交給 LLM 決定。</p>
+            <div className="quick-add-body">
+              <label className="quick-add-name-label">
+                <span>物品名稱</span>
+                <input
+                  autoFocus
+                  value={quickAddName}
+                  onChange={(e) => setQuickAddName(e.target.value)}
+                  onKeyDown={(e) => e.key === 'Enter' && void submitQuickAdd()}
+                  placeholder="例如：備用延長線、故障電扇"
+                />
+              </label>
+              <label className="quick-add-note-label">
+                <span>備註（選填）</span>
+                <textarea
+                  value={quickAddNote}
+                  onChange={(e) => setQuickAddNote(e.target.value)}
+                  placeholder="用途、使用頻率、特殊注意事項..."
+                  rows={2}
+                />
+              </label>
+            </div>
+            <div className="quick-add-actions">
+              <button
+                type="button"
+                className="primary-link button-fill"
+                onClick={() => void submitQuickAdd()}
+                disabled={!quickAddName.trim() || isSaving}
+              >
+                {isSaving ? '加入中...' : '加入暫存區'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <button
+        type="button"
+        className="fab"
+        onClick={() => setQuickAddOpen(true)}
+        aria-label="新增待分類物品"
+      >
+        +
+      </button>
     </main>
   )
 }
