@@ -825,15 +825,22 @@
   font-size: 0.9375rem;
 }
 
-.empty-state button {
+.empty-state button:not(.ghost-button) {
   padding: var(--space-2) var(--space-4);
   background: var(--accent-strong);
   color: #fff;
   font-weight: 600;
 }
 
-.empty-state button:hover {
+.empty-state button:not(.ghost-button):hover {
   background: var(--accent-hover);
+}
+
+.empty-state-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--space-2);
 }
 
 .empty-state.is-error {
@@ -1175,7 +1182,8 @@ mark {
   width: 100%;
 }
 
-.quick-add-readonly-note {
+.quick-add-readonly-note,
+.quick-add-duplicate-note {
   margin: 0;
   padding: var(--space-3);
   border-radius: var(--radius-md);
@@ -1184,6 +1192,16 @@ mark {
   color: var(--warning);
   font-size: 0.8125rem;
   line-height: 1.55;
+}
+
+.quick-add-duplicate-note strong {
+  display: block;
+  margin-bottom: var(--space-1);
+}
+
+.quick-add-duplicate-note ul {
+  margin: 0;
+  padding-left: var(--space-4);
 }
 
 /* ══════════════════════════════════════════════════════════════
@@ -1375,8 +1393,17 @@ mark {
   .card-actions,
   .quick-move-actions,
   .quick-move-heading,
-  .delete-confirm-actions {
+  .delete-confirm-actions,
+  .empty-state-actions {
     flex-direction: column;
+  }
+
+  .empty-state-actions {
+    width: 100%;
+  }
+
+  .empty-state-actions button {
+    width: 100%;
   }
 
   .delete-confirm-actions button {

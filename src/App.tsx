@@ -268,6 +268,7 @@ function App() {
   const searchInputRef = useRef<HTMLInputElement>(null)
   const loginInputRef = useRef<HTMLInputElement>(null)
   const quickAddInputRef = useRef<HTMLInputElement>(null)
+  const quickAddSubmittingRef = useRef(false)
   const editorNameInputRef = useRef<HTMLInputElement>(null)
   const deleteConfirmRef = useRef<HTMLDivElement>(null)
   const deleteCancelRef = useRef<HTMLButtonElement>(null)
@@ -712,6 +713,28 @@ function App() {
   }, [query, selectedArea, selectedLocation, selectedParent, selectedChild])
 
   const hasActiveFilters = activeFilters.length > 0
+  const trimmedQuery = query.trim()
+  const hasFacetFilters =
+    selectedArea !== '全部區域' ||
+    selectedLocation !== '全部位置' ||
+    selectedParent !== '全部大類' ||
+    selectedChild !== '全部子類'
+
+  const quickAddDuplicateMatches = useMemo(() => {
+    const normalized = normalizeForSearch(quickAddName)
+    if (!normalized) {
+      return []
+    }
+
+    return inventory
+      .filter((item) => {
+        if (normalizeForSearch(item.name) === normalized) {
+          return true
+        }
+        return item.aliases.some((alias) => normalizeForSearch(alias) === normalized)
+      })
+      .slice(0, 3)
+  }, [inventory, quickAddName])
 
   const areaCards = useMemo(() => {
     const counts = activeItems.reduce<Record<string, number>>((accumulator, item) => {
@@ -985,7 +1008,18 @@ function App() {
     setFeedback(null)
   }
 
+  const openQuickAddWithName = (initialName = '') => {
+    setQuickAddName(initialName.trim())
+    setQuickAddNote('')
+    setQuickAddError('')
+    setQuickAddOpen(true)
+  }
+
   const submitQuickAdd = async () => {
+    if (isSaving || quickAddSubmittingRef.current) {
+      return
+    }
+
     const name = quickAddName.trim()
 
     if (!name) {
@@ -1010,26 +1044,31 @@ function App() {
     }
 
     setQuickAddError('')
+    quickAddSubmittingRef.current = true
 
-    await persistItem(
-      {
-        name,
-        stagingNote: quickAddNote.trim(),
-        status: 'staging',
-      },
-      {
-        successMessage: `「${name}」已加入暫存區。`,
-        onSuccess: () => {
-          setQuickAddOpen(false)
-          setQuickAddName('')
-          setQuickAddNote('')
-          setQuickAddError('')
+    try {
+      await persistItem(
+        {
+          name,
+          stagingNote: quickAddNote.trim(),
+          status: 'staging',
         },
-        onError: (message) => {
-          setQuickAddError(`新增失敗：${message}`)
+        {
+          successMessage: `「${name}」已加入暫存區。`,
+          onSuccess: () => {
+            setQuickAddOpen(false)
+            setQuickAddName('')
+            setQuickAddNote('')
+            setQuickAddError('')
+          },
+          onError: (message) => {
+            setQuickAddError(`新增失敗：${message}`)
+          },
         },
-      },
-    )
+      )
+    } finally {
+      quickAddSubmittingRef.current = false
+    }
   }
 
   const startEdit = (item: EnrichedItem) => {
@@ -1376,10 +1415,7 @@ function App() {
             <button
               type="button"
               className="primary-link button-fill"
-              onClick={() => {
-                setQuickAddError('')
-                setQuickAddOpen(true)
-              }}
+              onClick={() => openQuickAddWithName('')}
             >
               ＋ 新增待分類物品
             </button>
@@ -1570,10 +1606,7 @@ function App() {
               <button
                 type="button"
                 className="primary-link button-fill"
-                onClick={() => {
-                  setQuickAddError('')
-                  setQuickAddOpen(true)
-                }}
+                onClick={() => openQuickAddWithName('')}
               >
                 ＋ 加入待分類
               </button>
@@ -1755,16 +1788,33 @@ function App() {
                   {hasActiveFilters ? (
                     <>
                       <h3>找不到符合條件的正式收納物品</h3>
-                      <p>可以移除部分篩選條件，或改用相近關鍵字，例如「鉸鏈」、「排插」、「螺栓」。</p>
-                      <button type="button" onClick={clearFilters}>
-                        清除全部篩選
-                      </button>
+                      <p>
+                        {trimmedQuery && filteredStagingItems.length > 0
+                          ? `暫存區已有 ${filteredStagingItems.length} 筆符合「${trimmedQuery}」的待分類物品。`
+                          : trimmedQuery && hasFacetFilters
+                            ? '目前同時套用了區域或分類篩選，可先清除篩選再確認，或直接加入待分類。'
+                            : '可以移除部分篩選條件，或直接將找不到的小物先放進暫存區。'}
+                      </p>
+                      <div className="empty-state-actions">
+                        {trimmedQuery ? (
+                          <button
+                            type="button"
+                            className="primary-link button-fill"
+                            onClick={() => openQuickAddWithName(trimmedQuery)}
+                          >
+                            ＋ 將「{trimmedQuery}」加入待分類
+                          </button>
+                        ) : null}
+                        <button type="button" className="ghost-button" onClick={clearFilters}>
+                          清除全部篩選
+                        </button>
+                      </div>
                     </>
                   ) : (
                     <>
                       <h3>目前沒有正式收納的物品</h3>
                       <p>正式收納代表已完成分類與定位的物品。你可以先將待分類物品放進暫存區，等整批分類後再收納。</p>
-                      <button type="button" onClick={() => setQuickAddOpen(true)}>
+                      <button type="button" onClick={() => openQuickAddWithName('')}>
                         ＋ 新增待分類物品
                       </button>
                     </>
@@ -1955,20 +2005,30 @@ function App() {
                       ? '新進物品先放這裡，累積一批再用覆核提示詞交給 LLM 決定位置。'
                       : '移除部分篩選條件，或直接新增一件待分類物品。'}
                   </p>
-                  {stagingItems.length === 0 ? (
+                  {stagingItems.length === 0 && !trimmedQuery ? (
                     <button
                       type="button"
-                      onClick={() => {
-                        setQuickAddError('')
-                        setQuickAddOpen(true)
-                      }}
+                      onClick={() => openQuickAddWithName('')}
                     >
                       ＋ 新增待分類物品
                     </button>
                   ) : (
-                    <button type="button" onClick={clearFilters}>
-                      清除全部篩選
-                    </button>
+                    <div className="empty-state-actions">
+                      {trimmedQuery ? (
+                        <button
+                          type="button"
+                          className="primary-link button-fill"
+                          onClick={() => openQuickAddWithName(trimmedQuery)}
+                        >
+                          ＋ 將「{trimmedQuery}」加入待分類
+                        </button>
+                      ) : null}
+                      {hasActiveFilters ? (
+                        <button type="button" className="ghost-button" onClick={clearFilters}>
+                          清除全部篩選
+                        </button>
+                      ) : null}
+                    </div>
                   )}
                 </div>
               ) : (
@@ -2351,6 +2411,19 @@ function App() {
               </p>
             ) : null}
 
+            {!isReadOnly && quickAddDuplicateMatches.length > 0 ? (
+              <div className="quick-add-duplicate-note" role="status">
+                <strong>注意：清單內已有相同名稱</strong>
+                <ul>
+                  {quickAddDuplicateMatches.map((match) => (
+                    <li key={match.id}>
+                      {match.name}（{match.path}）
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            ) : null}
+
             <div className="quick-add-body">
               <label className={`quick-add-name-label${quickAddError ? ' has-error' : ''}`}>
                 <span>物品名稱</span>
@@ -2363,7 +2436,12 @@ function App() {
                       setQuickAddError('')
                     }
                   }}
-                  onKeyDown={(e) => e.key === 'Enter' && void submitQuickAdd()}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter' && !e.nativeEvent.isComposing && !isSaving) {
+                      e.preventDefault()
+                      void submitQuickAdd()
+                    }
+                  }}
                   placeholder="例如：備用延長線、故障電扇"
                   aria-invalid={Boolean(quickAddError)}
                   aria-describedby={quickAddError ? 'quick-add-error' : undefined}
@@ -2436,10 +2514,7 @@ function App() {
       <button
         type="button"
         className="fab"
-        onClick={() => {
-          setQuickAddError('')
-          setQuickAddOpen(true)
-        }}
+        onClick={() => openQuickAddWithName('')}
         aria-label="新增待分類物品"
       >
         +
