@@ -268,6 +268,7 @@ function App() {
   const searchInputRef = useRef<HTMLInputElement>(null)
   const loginInputRef = useRef<HTMLInputElement>(null)
   const quickAddInputRef = useRef<HTMLInputElement>(null)
+  const editorNameInputRef = useRef<HTMLInputElement>(null)
   const deleteConfirmRef = useRef<HTMLDivElement>(null)
   const deleteCancelRef = useRef<HTMLButtonElement>(null)
 
@@ -447,7 +448,7 @@ function App() {
   useEffect(() => {
     const handleGlobalKeyDown = (event: KeyboardEvent) => {
       // Isolate global shortcuts while a dialog owns the focus.
-      if (quickAddOpen || deleteTarget) {
+      if (quickAddOpen || deleteTarget || editorMode !== null) {
         return
       }
 
@@ -473,11 +474,11 @@ function App() {
     window.addEventListener('keydown', handleGlobalKeyDown)
 
     return () => window.removeEventListener('keydown', handleGlobalKeyDown)
-  }, [quickAddOpen, deleteTarget])
+  }, [quickAddOpen, deleteTarget, editorMode])
 
   // Escape closes open dialogs.
   useEffect(() => {
-    if (!quickAddOpen && !deleteTarget) {
+    if (!quickAddOpen && !deleteTarget && editorMode === null) {
       return
     }
 
@@ -491,6 +492,13 @@ function App() {
         return
       }
 
+      if (editorMode !== null) {
+        setEditorMode(null)
+        setDraft(emptyDraft())
+        setFormErrors({})
+        return
+      }
+
       setQuickAddOpen(false)
       setQuickAddError('')
     }
@@ -498,7 +506,7 @@ function App() {
     window.addEventListener('keydown', handleEscape)
 
     return () => window.removeEventListener('keydown', handleEscape)
-  }, [quickAddOpen, deleteTarget])
+  }, [quickAddOpen, deleteTarget, editorMode])
 
   // Focus the quick-add name field when the modal opens.
   useEffect(() => {
@@ -506,6 +514,13 @@ function App() {
       quickAddInputRef.current?.focus()
     }
   }, [quickAddOpen])
+
+  // Focus the editor name field when the editor modal opens.
+  useEffect(() => {
+    if (editorMode !== null) {
+      editorNameInputRef.current?.focus()
+    }
+  }, [editorMode])
 
   // Focus the delete confirmation dialog when it opens.
   useEffect(() => {
@@ -1636,185 +1651,6 @@ function App() {
             )}
           </div>
 
-          {hasEditor && !isReadOnly ? (
-            <div className="panel editor-panel">
-              <div className="panel-heading">
-                <h2>{editorMode === 'edit' ? '編輯物品' : '新增物品'}</h2>
-                <span>{draft.status === 'staging' ? '暫存模式' : '正式歸檔模式'}</span>
-              </div>
-
-              <p className="editor-note">位置欄位改用現有收納層級選單，降低手動輸入誤差。</p>
-
-              <div className="editor-grid">
-                <label className={formErrors.name ? 'has-error' : ''}>
-                  <span>物品名稱</span>
-                  <input
-                    value={draft.name}
-                    onChange={handleDraftChange('name')}
-                    aria-invalid={Boolean(formErrors.name)}
-                    aria-describedby={formErrors.name ? 'editor-name-error' : undefined}
-                    placeholder="例如：備用延長線"
-                  />
-                  {formErrors.name ? (
-                    <p className="field-error" id="editor-name-error">
-                      {formErrors.name}
-                    </p>
-                  ) : null}
-                </label>
-                <label>
-                  <span>狀態</span>
-                  <select value={draft.status} onChange={handlePlacementChange('status')}>
-                    <option value="active">正式收納</option>
-                    <option value="staging">暫存區</option>
-                  </select>
-                </label>
-                <label className={formErrors.area ? 'has-error' : ''}>
-                  <span>區域</span>
-                  <select
-                    value={draft.area}
-                    onChange={handlePlacementChange('area')}
-                    aria-invalid={Boolean(formErrors.area)}
-                    aria-describedby={formErrors.area ? 'editor-area-error' : undefined}
-                  >
-                    <option value="">{draft.status === 'staging' ? '尚未決定' : '請選擇區域'}</option>
-                    {draftAreaOptions.map((area) => (
-                      <option key={area} value={area}>
-                        {area}
-                      </option>
-                    ))}
-                  </select>
-                  {formErrors.area ? (
-                    <p className="field-error" id="editor-area-error">
-                      {formErrors.area}
-                    </p>
-                  ) : null}
-                </label>
-                <label className={formErrors.location ? 'has-error' : ''}>
-                  <span>位置</span>
-                  <select
-                    value={draft.location}
-                    onChange={handlePlacementChange('location')}
-                    aria-invalid={Boolean(formErrors.location)}
-                    aria-describedby={formErrors.location ? 'editor-location-error' : undefined}
-                  >
-                    <option value="">{draft.status === 'staging' ? '尚未決定' : '請選擇位置'}</option>
-                    {draftLocationOptions.map((location) => (
-                      <option key={location} value={location}>
-                        {location}
-                      </option>
-                    ))}
-                  </select>
-                  {formErrors.location ? (
-                    <p className="field-error" id="editor-location-error">
-                      {formErrors.location}
-                    </p>
-                  ) : null}
-                </label>
-                <label className={formErrors.parentLabel ? 'has-error' : ''}>
-                  <span>大類</span>
-                  <select
-                    value={draft.parentLabel}
-                    onChange={handlePlacementChange('parentLabel')}
-                    aria-invalid={Boolean(formErrors.parentLabel)}
-                    aria-describedby={formErrors.parentLabel ? 'editor-parent-error' : undefined}
-                  >
-                    <option value="">{draft.status === 'staging' ? '尚未決定' : '請選擇大類'}</option>
-                    {draftParentOptions.map((parentLabel) => (
-                      <option key={parentLabel} value={parentLabel}>
-                        {parentLabel}
-                      </option>
-                    ))}
-                  </select>
-                  {formErrors.parentLabel ? (
-                    <p className="field-error" id="editor-parent-error">
-                      {formErrors.parentLabel}
-                    </p>
-                  ) : null}
-                </label>
-                <label className={formErrors.childLabel ? 'has-error' : ''}>
-                  <span>子類</span>
-                  <select
-                    value={draft.childLabel}
-                    onChange={handlePlacementChange('childLabel')}
-                    aria-invalid={Boolean(formErrors.childLabel)}
-                    aria-describedby={formErrors.childLabel ? 'editor-child-error' : undefined}
-                  >
-                    <option value="">{draft.status === 'staging' ? '尚未決定' : '請選擇子類'}</option>
-                    {draftChildOptions.map((childLabel) => (
-                      <option key={childLabel} value={childLabel}>
-                        {childLabel}
-                      </option>
-                    ))}
-                  </select>
-                  {formErrors.childLabel ? (
-                    <p className="field-error" id="editor-child-error">
-                      {formErrors.childLabel}
-                    </p>
-                  ) : null}
-                </label>
-                <label>
-                  <span>別名</span>
-                  <input
-                    value={draft.aliasesText}
-                    onChange={handleDraftChange('aliasesText')}
-                    placeholder="用逗號分隔"
-                  />
-                </label>
-                <label>
-                  <span>標籤</span>
-                  <input
-                    value={draft.tagsText}
-                    onChange={handleDraftChange('tagsText')}
-                    placeholder="用逗號分隔"
-                  />
-                </label>
-                <label className="full-width">
-                  <span>放置理由</span>
-                  <textarea rows={3} value={draft.reason} onChange={handleDraftChange('reason')} />
-                </label>
-                <label className="full-width">
-                  <span>暫存說明</span>
-                  <textarea
-                    rows={3}
-                    value={draft.stagingNote}
-                    onChange={handleDraftChange('stagingNote')}
-                    placeholder="例如：新買未決定、低頻工具、怕潮、可能靠近電腦桌使用"
-                  />
-                </label>
-                <label className="full-width">
-                  <span>LLM 建議</span>
-                  <textarea
-                    rows={4}
-                    value={draft.llmSuggestion}
-                    onChange={handleDraftChange('llmSuggestion')}
-                    placeholder="把 LLM 給你的建議貼在這裡，之後可以再決定是否歸檔"
-                  />
-                </label>
-              </div>
-
-              <div className="stack-buttons editor-actions">
-                <button
-                  type="button"
-                  className="primary-link button-fill"
-                  onClick={() => void saveDraft(draft.status)}
-                  disabled={isSaving}
-                >
-                  {isSaving ? '儲存中...' : draft.status === 'staging' ? '儲存到暫存區' : '儲存正式歸檔'}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => void saveDraft(draft.status === 'staging' ? 'active' : 'staging')}
-                  disabled={isSaving}
-                >
-                  {draft.status === 'staging' ? '改存為正式歸檔' : '改存為暫存'}
-                </button>
-                <button type="button" onClick={cancelEdit}>
-                  取消編輯
-                </button>
-              </div>
-            </div>
-          ) : null}
-
           <div className="panel">
             <div className="panel-heading">
               <h2>區域捷徑</h2>
@@ -1947,7 +1783,7 @@ function App() {
                           <button type="button" className="copy-button" onClick={() => void handleCopyPath(item)}>
                             {copiedId === item.id ? '已複製' : '複製路徑'}
                           </button>
-                          {isLoggedIn ? (
+                          {isLoggedIn && !isReadOnly ? (
                             <>
                               <button type="button" className="ghost-inline" onClick={() => startQuickMove(item)}>
                                 {quickMoveItemId === item.id ? '收起移動' : '快速移動'}
@@ -1969,6 +1805,13 @@ function App() {
                       <span>{item.parentLabel}</span>
                       <span>{item.childLabel}</span>
                     </div>
+
+                    {item.aliases.length > 0 ? (
+                      <p className="alias-line">
+                        <strong>別名：</strong>
+                        {highlightText(item.aliases.join('、'), query)}
+                      </p>
+                    ) : null}
 
                     <p className="reason">
                       <strong>放置理由：</strong>
@@ -2141,7 +1984,7 @@ function App() {
                           <button type="button" className="copy-button" onClick={() => void copyStagingItemPrompt(item)}>
                             複製提問片段
                           </button>
-                          {isLoggedIn ? (
+                          {isLoggedIn && !isReadOnly ? (
                             <>
                               <button type="button" className="ghost-inline" onClick={() => startQuickMove(item)}>
                                 {quickMoveItemId === item.id ? '收起定位' : '快速定位'}
@@ -2165,6 +2008,13 @@ function App() {
                       {item.area ? <span>候選區域：{item.area}</span> : null}
                       {item.location ? <span>候選位置：{item.location}</span> : null}
                     </div>
+
+                    {item.aliases.length > 0 ? (
+                      <p className="alias-line">
+                        <strong>別名：</strong>
+                        {highlightText(item.aliases.join('、'), query)}
+                      </p>
+                    ) : null}
 
                     <p className="reason">
                       <strong>暫存說明：</strong>
@@ -2258,6 +2108,211 @@ function App() {
           ) : null}
         </section>
       </section>
+
+      {hasEditor && !isReadOnly ? (
+        <div className="quick-add-overlay" onClick={cancelEdit}>
+          <div
+            className="editor-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="editor-modal-title"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="quick-add-header">
+              <div>
+                <h2 id="editor-modal-title">{editorMode === 'edit' ? '編輯物品' : '新增物品'}</h2>
+                <p className="quick-add-hint">
+                  {draft.status === 'staging' ? '暫存模式' : '正式歸檔模式'} · 位置欄位改用現有收納層級選單，降低輸入誤差。
+                </p>
+              </div>
+              <button
+                type="button"
+                className="quick-add-close"
+                onClick={cancelEdit}
+                aria-label="關閉編輯視窗"
+              >
+                ×
+              </button>
+            </div>
+
+            {Object.keys(formErrors).length > 0 ? (
+              <p className="field-error" role="alert">
+                有欄位尚未完成，請依標示修正後再儲存。
+              </p>
+            ) : null}
+
+            <div className="editor-grid">
+              <label className={formErrors.name ? 'has-error' : ''}>
+                <span>物品名稱</span>
+                <input
+                  ref={editorNameInputRef}
+                  value={draft.name}
+                  onChange={handleDraftChange('name')}
+                  aria-invalid={Boolean(formErrors.name)}
+                  aria-describedby={formErrors.name ? 'editor-name-error' : undefined}
+                  placeholder="例如：備用延長線"
+                />
+                {formErrors.name ? (
+                  <p className="field-error" id="editor-name-error">
+                    {formErrors.name}
+                  </p>
+                ) : null}
+              </label>
+              <label>
+                <span>狀態</span>
+                <select value={draft.status} onChange={handlePlacementChange('status')}>
+                  <option value="active">正式收納</option>
+                  <option value="staging">暫存區</option>
+                </select>
+              </label>
+              <label className={formErrors.area ? 'has-error' : ''}>
+                <span>區域</span>
+                <select
+                  value={draft.area}
+                  onChange={handlePlacementChange('area')}
+                  aria-invalid={Boolean(formErrors.area)}
+                  aria-describedby={formErrors.area ? 'editor-area-error' : undefined}
+                >
+                  <option value="">{draft.status === 'staging' ? '尚未決定' : '請選擇區域'}</option>
+                  {draftAreaOptions.map((area) => (
+                    <option key={area} value={area}>
+                      {area}
+                    </option>
+                  ))}
+                </select>
+                {formErrors.area ? (
+                  <p className="field-error" id="editor-area-error">
+                    {formErrors.area}
+                  </p>
+                ) : null}
+              </label>
+              <label className={formErrors.location ? 'has-error' : ''}>
+                <span>位置</span>
+                <select
+                  value={draft.location}
+                  onChange={handlePlacementChange('location')}
+                  aria-invalid={Boolean(formErrors.location)}
+                  aria-describedby={formErrors.location ? 'editor-location-error' : undefined}
+                >
+                  <option value="">{draft.status === 'staging' ? '尚未決定' : '請選擇位置'}</option>
+                  {draftLocationOptions.map((location) => (
+                    <option key={location} value={location}>
+                      {location}
+                    </option>
+                  ))}
+                </select>
+                {formErrors.location ? (
+                  <p className="field-error" id="editor-location-error">
+                    {formErrors.location}
+                  </p>
+                ) : null}
+              </label>
+              <label className={formErrors.parentLabel ? 'has-error' : ''}>
+                <span>大類</span>
+                <select
+                  value={draft.parentLabel}
+                  onChange={handlePlacementChange('parentLabel')}
+                  aria-invalid={Boolean(formErrors.parentLabel)}
+                  aria-describedby={formErrors.parentLabel ? 'editor-parent-error' : undefined}
+                >
+                  <option value="">{draft.status === 'staging' ? '尚未決定' : '請選擇大類'}</option>
+                  {draftParentOptions.map((parentLabel) => (
+                    <option key={parentLabel} value={parentLabel}>
+                      {parentLabel}
+                    </option>
+                  ))}
+                </select>
+                {formErrors.parentLabel ? (
+                  <p className="field-error" id="editor-parent-error">
+                    {formErrors.parentLabel}
+                  </p>
+                ) : null}
+              </label>
+              <label className={formErrors.childLabel ? 'has-error' : ''}>
+                <span>子類</span>
+                <select
+                  value={draft.childLabel}
+                  onChange={handlePlacementChange('childLabel')}
+                  aria-invalid={Boolean(formErrors.childLabel)}
+                  aria-describedby={formErrors.childLabel ? 'editor-child-error' : undefined}
+                >
+                  <option value="">{draft.status === 'staging' ? '尚未決定' : '請選擇子類'}</option>
+                  {draftChildOptions.map((childLabel) => (
+                    <option key={childLabel} value={childLabel}>
+                      {childLabel}
+                    </option>
+                  ))}
+                </select>
+                {formErrors.childLabel ? (
+                  <p className="field-error" id="editor-child-error">
+                    {formErrors.childLabel}
+                  </p>
+                ) : null}
+              </label>
+              <label>
+                <span>別名</span>
+                <input
+                  value={draft.aliasesText}
+                  onChange={handleDraftChange('aliasesText')}
+                  placeholder="用逗號分隔"
+                />
+              </label>
+              <label>
+                <span>標籤</span>
+                <input
+                  value={draft.tagsText}
+                  onChange={handleDraftChange('tagsText')}
+                  placeholder="用逗號分隔"
+                />
+              </label>
+              <label className="full-width">
+                <span>放置理由</span>
+                <textarea rows={3} value={draft.reason} onChange={handleDraftChange('reason')} />
+              </label>
+              <label className="full-width">
+                <span>暫存說明</span>
+                <textarea
+                  rows={2}
+                  value={draft.stagingNote}
+                  onChange={handleDraftChange('stagingNote')}
+                  placeholder="例如：新買未決定、低頻工具、怕潮、可能靠近電腦桌使用"
+                />
+              </label>
+              <label className="full-width">
+                <span>LLM 建議</span>
+                <textarea
+                  rows={3}
+                  value={draft.llmSuggestion}
+                  onChange={handleDraftChange('llmSuggestion')}
+                  placeholder="把 LLM 給你的建議貼在這裡，之後可以再決定是否歸檔"
+                />
+              </label>
+            </div>
+
+            <div className="editor-modal-actions">
+              <button type="button" className="ghost-button" onClick={cancelEdit} disabled={isSaving}>
+                取消編輯
+              </button>
+              <button
+                type="button"
+                className="ghost-button"
+                onClick={() => void saveDraft(draft.status === 'staging' ? 'active' : 'staging')}
+                disabled={isSaving}
+              >
+                {draft.status === 'staging' ? '改存為正式歸檔' : '改存為暫存'}
+              </button>
+              <button
+                type="button"
+                className="primary-link button-fill"
+                onClick={() => void saveDraft(draft.status)}
+                disabled={isSaving}
+              >
+                {isSaving ? '儲存中...' : draft.status === 'staging' ? '儲存到暫存區' : '儲存正式歸檔'}
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
 
       {quickAddOpen ? (
         <div

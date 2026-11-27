@@ -25,4 +25,5 @@ storage/
 *.sln
 *.sw?
 .vercel
-.env*
+.env.local
+backups/
