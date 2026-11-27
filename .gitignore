@@ -24,3 +24,5 @@ storage/
 *.njsproj
 *.sln
 *.sw?
+.vercel
+.env*

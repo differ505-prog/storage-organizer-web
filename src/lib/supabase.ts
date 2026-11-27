@@ -24,6 +24,13 @@ export const supabase = isSupabaseConfigured
 /** Hex-encode a SHA-256 digest of the given UTF-8 string. */
 export async function digestPassword(value: string): Promise<string> {
   const bytes = new TextEncoder().encode(value)
+
+  // crypto.subtle is only available in secure contexts (https / localhost).
+  // Plain-HTTP LAN access would otherwise throw an opaque TypeError.
+  if (typeof crypto === 'undefined' || !crypto.subtle) {
+    throw new Error('SECURE_CONTEXT_REQUIRED')
+  }
+
   const buffer = await crypto.subtle.digest('SHA-256', bytes)
 
   return Array.from(new Uint8Array(buffer))

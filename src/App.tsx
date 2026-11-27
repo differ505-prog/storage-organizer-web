@@ -929,7 +929,13 @@ function App() {
         throw userError('尚未設定共享密碼，管理員需先設定環境變數後才能解鎖編輯模式。')
       }
 
-      const digest = await digestPassword(password)
+      let digest = ''
+
+      try {
+        digest = await digestPassword(password)
+      } catch {
+        throw userError('目前的連線環境不支援安全驗證，請改用 HTTPS 或 localhost 開啟本頁。')
+      }
 
       if (digest !== sharedPasswordDigest) {
         throw userError('密碼不正確，請確認後再試一次。')
