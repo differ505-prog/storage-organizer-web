@@ -1,16 +1,53 @@
 :root {
   color-scheme: light;
+
+  /* ── Color tokens ── */
   --bg: #f3f0ea;
-  --panel-bg: rgba(255, 253, 249, 0.82);
   --surface: #fffdf9;
+  --panel-bg: rgba(255, 253, 249, 0.88);
   --text: #1f1c18;
-  --muted: #7b7368;
-  --border: rgba(31, 28, 24, 0.1);
-  --accent-strong: #415f55;
-  --accent-soft: rgba(65, 95, 85, 0.08);
-  --accent-border: rgba(65, 95, 85, 0.2);
-  --tag-bg: rgba(31, 28, 24, 0.04);
-  --shadow: 0 10px 30px rgba(31, 28, 24, 0.04);
+  --muted: #5e574e;
+  --border: rgba(31, 28, 24, 0.12);
+  --border-strong: rgba(31, 28, 24, 0.22);
+
+  --accent-strong: #3a574d;
+  --accent-hover: #2e463e;
+  --accent-soft: rgba(58, 87, 77, 0.09);
+  --accent-border: rgba(58, 87, 77, 0.26);
+
+  --success: #2d6a4f;
+  --success-bg: rgba(45, 106, 79, 0.1);
+  --warning: #9a5b13;
+  --warning-bg: rgba(154, 91, 19, 0.1);
+  --danger: #b42318;
+  --danger-bg: rgba(180, 35, 24, 0.09);
+
+  --skeleton-base: #e7e2d9;
+  --skeleton-shine: #f5f2ec;
+  --tag-bg: rgba(31, 28, 24, 0.05);
+
+  --shadow-sm: 0 2px 8px rgba(31, 28, 24, 0.04);
+  --shadow-lg: 0 20px 60px rgba(31, 28, 24, 0.14);
+
+  /* ── Spacing scale (4/8px grid) ── */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+
+  /* ── Radius scale ── */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 16px;
+  --radius-xl: 20px;
+  --radius-pill: 9999px;
+
+  /* ── Touch target floor ── */
+  --touch-target: 44px;
+
   font-family:
     Inter,
     'Noto Sans TC',
@@ -18,7 +55,7 @@
     'Microsoft JhengHei',
     system-ui,
     sans-serif;
-  line-height: 1.5;
+  line-height: 1.55;
   font-weight: 400;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
@@ -45,7 +82,8 @@ body {
 body,
 button,
 input,
-select {
+select,
+textarea {
   font: inherit;
 }
 
@@ -55,19 +93,43 @@ a {
 
 button,
 input,
-select {
+select,
+textarea {
   outline: none;
 }
 
 button:focus-visible,
 input:focus-visible,
 select:focus-visible,
-a:focus-visible {
-  box-shadow: 0 0 0 3px rgba(65, 95, 85, 0.14);
+textarea:focus-visible,
+a:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--accent-strong);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: var(--accent-soft);
+  color: var(--text);
 }
 
 #root {
   width: min(1180px, 100%);
   margin: 0 auto;
   min-height: 100vh;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

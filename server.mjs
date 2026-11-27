@@ -10,7 +10,9 @@ const __dirname = path.dirname(__filename)
 const app = express()
 
 const PORT = Number(process.env.PORT || 3000)
-const PASSWORD = process.env.APP_PASSWORD || '0505'
+// No insecure default: the shared password must be injected by the
+// deployment environment. Without it the API refuses to unlock editing.
+const PASSWORD = process.env.APP_PASSWORD ?? ''
 const DATA_ROOT = process.env.DATA_ROOT
   ? path.resolve(process.env.DATA_ROOT)
   : path.join(__dirname, 'data')
@@ -285,7 +287,18 @@ app.get('/api/health', (_request, response) => {
 })
 
 app.post('/api/login', (request, response) => {
-  if (normalize(request.body?.password) !== PASSWORD) {
+  if (!PASSWORD) {
+    response.status(503).json({ message: '尚未設定共享密碼，無法解鎖編輯模式。' })
+    return
+  }
+
+  const provided = Buffer.from(normalize(request.body?.password))
+  const expected = Buffer.from(PASSWORD)
+
+  if (
+    provided.length !== expected.length ||
+    !crypto.timingSafeEqual(provided, expected)
+  ) {
     response.status(401).json({ message: '密碼錯誤。' })
     return
   }

@@ -20,7 +20,18 @@ npm run preview
 
 - `VITE_SUPABASE_URL`: Supabase 專案網址
 - `VITE_SUPABASE_ANON_KEY`: Supabase anon key
-- `VITE_EDIT_PASSWORD`: 前端顯示與編輯解鎖密碼，預設 `0505`
+- `VITE_EDIT_PASSWORD_DIGEST`: 共享編輯密碼的 SHA-256 hex 摘要
+
+> 請勿使用明文密碼變數。明文一旦進入前端環境變數就會被打包進
+> `dist/assets/*.js`，任何人都能打開 DevTools 讀取。請改存摘要。
+
+產生摘要的方法：
+
+```bash
+node -e "console.log(require('crypto').createHash('sha256').update('你的密碼','utf8').digest('hex'))"
+```
+
+把輸出貼進 `.env` 的 `VITE_EDIT_PASSWORD_DIGEST` 即可。留空時應用會維持唯讀模式。
 
 可先複製 `.env.example`：
 
@@ -63,9 +74,10 @@ cp .env.example .env.local
 
 ### 重要提醒
 
-- 目前這版的「密碼 0505」是前端的簡易解鎖，不是高安全性帳號系統。
+- 目前的解鎖機制是**前端簡易解鎖**：前端比對密碼摘要後寫入
+  `localStorage`，並非真正的後端授權。
 - 這很適合家庭共用，但不適合放真正敏感資料。
-- 如果你之後要更嚴謹，我可以再改成 Supabase Auth 或 Vercel API 驗證版。
+- 若要升級為高安全性版本，可改用 Supabase Auth 或 Edge Function 驗證。
 
 ## Vercel 部署
 
@@ -76,8 +88,8 @@ cp .env.example .env.local
 5. 新增：
    - `VITE_SUPABASE_URL`
    - `VITE_SUPABASE_ANON_KEY`
-   - `VITE_EDIT_PASSWORD`
-6. `VITE_EDIT_PASSWORD` 填 `0505`
+   - `VITE_EDIT_PASSWORD_DIGEST`
+6. `VITE_EDIT_PASSWORD_DIGEST` 填入上面指令產生的 SHA-256 hex 摘要
 7. 按 `Deploy`
 
 Vercel 會自動偵測這是 Vite 專案，不需要卡號。
@@ -87,7 +99,8 @@ Vercel 會自動偵測這是 Vite 專案，不需要卡號。
 1. 在 Supabase 建專案
 2. 執行 `supabase/setup.sql`
 3. 把 `Project URL` 與 `anon key` 貼進 Vercel
-4. 部署完成後，用 `0505` 解鎖編輯
+4. 把共享密碼的 SHA-256 摘要貼進 `VITE_EDIT_PASSWORD_DIGEST`
+5. 部署完成後，用共享密碼解鎖編輯
 
 ## 驗證指令
 
